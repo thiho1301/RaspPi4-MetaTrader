@@ -72,10 +72,8 @@ do not request privileged mode.
 
 ## Quick start with Docker Compose
 
-Replace `YOUR_GITHUB_USERNAME` with the owner of your copy of this repository.
-
 ```bash
-git clone https://github.com/YOUR_GITHUB_USERNAME/metatrader5-docker-arm64.git
+git clone [https://github.com/YOUR_GITHUB_USERNAME/metatrader5-docker-arm64.git](https://github.com/thiho1301/RaspPi4-MetaTrader.git)
 cd metatrader5-docker-arm64
 cp .env.example .env
 chmod 600 .env
