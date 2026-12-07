@@ -73,8 +73,8 @@ do not request privileged mode.
 ## Quick start with Docker Compose
 
 ```bash
-git clone [https://github.com/YOUR_GITHUB_USERNAME/metatrader5-docker-arm64.git](https://github.com/thiho1301/RaspPi4-MetaTrader.git)
-cd metatrader5-docker-arm64
+git clone https://github.com/thiho1301/RaspPi4-MetaTrader.git
+cd RaspPi4-MetaTrader
 cp .env.example .env
 chmod 600 .env
 nano .env
