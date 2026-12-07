@@ -1,0 +1,88 @@
+# Optional second MT5 account. Deploy this file as a separate Compose project/Portainer stack.
+# Set credentials privately through .env or Portainer stack variables.
+# Requires an aarch64 kernel with 4096-byte pages.
+# The Python RPC host port defaults to loopback; desktop access is on the LAN.
+# Runtime installation repeats after container recreation. /config persists.
+# Bootstrap source: pmcenery/MetaTrader5-Docker-Image@54893b7a7de005a9c1916c78c22dfd9efd1f64d3.
+
+services:
+  mt5-account2:
+    image: ghcr.io/linuxserver/baseimage-kasmvnc:debianbookworm
+    platform: linux/arm64
+    container_name: mt5-account2
+    restart: unless-stopped
+    # Retained from the Pi 4 setup with armhf userland and an aarch64 kernel.
+    # Disables syscall filtering for this container.
+    security_opt:
+      - seccomp=unconfined
+    shm_size: "1gb"
+    volumes:
+      - "${DATA_DIR_2:-./MT5-2-native}:/config"
+    ports:
+      - "${WEB_PORT_2:-3003}:3000"
+      - "${RPC_BIND_IP:-127.0.0.1}:${RPC_PORT_2:-8003}:8001"
+    environment:
+      CUSTOM_USER: "${MT5_USER_2:-mt5user2}"
+      PASSWORD: "${MT5_PASSWORD_2:?Set MT5_PASSWORD_2 in .env or Portainer}"
+      TZ: "${TZ:-Etc/UTC}"
+      TITLE: MT5 Account 2
+      WINEPREFIX: /config/.wine
+      WINEDEBUG: '-all'
+      HODLL64: libarm64ecfex.dll
+      HODLL: wowbox64.dll
+    entrypoint:
+      - /bin/bash
+      - -euc
+      - |
+        set -o pipefail
+        if [ "$$(uname -m)" != aarch64 ]; then
+          echo '[bootstrap] This trial requires native ARM64 execution.' >&2
+          exit 1
+        fi
+        if [ "$$(getconf PAGESIZE)" != 4096 ]; then
+          echo '[bootstrap] This runtime requires a kernel with 4096-byte pages.' >&2
+          exit 1
+        fi
+
+        marker=/var/lib/mt5-hangover-ready-11.16
+        if [ ! -f "$$marker" ]; then
+          export DEBIAN_FRONTEND=noninteractive
+          echo '[bootstrap] Installing native ARM64 dependencies. The desktop starts afterwards.'
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates curl findutils python3 python3-pip python3-venv
+
+          work=/tmp/mt5-hangover-bootstrap
+          mkdir -p "$$work" /Metatrader /defaults
+          echo '[bootstrap] Downloading Hangover 11.16, approximately 293 MB.'
+          curl -fL --retry 3 \
+            https://github.com/AndreRH/hangover/releases/download/hangover-11.16/hangover_11.16_debian12_bookworm_arm64.tar \
+            -o "$$work/hangover.tar"
+          printf '%s  %s\n' \
+            dd7373202a168b7200cc36627a25b588511f3783756c2661bf4c022be8380aa8 \
+            "$$work/hangover.tar" | sha256sum -c -
+          tar -xf "$$work/hangover.tar" -C "$$work"
+          mapfile -d '' packages < <(find "$$work" -type f -name '*.deb' -print0)
+          if [ "$${#packages[@]}" -eq 0 ]; then
+            echo '[bootstrap] No Hangover packages found in the archive.' >&2
+            exit 1
+          fi
+          apt-get install -y "$${packages[@]}"
+
+          echo '[bootstrap] Installing the pinned ARM64 MT5 startup files.'
+          source_url=https://raw.githubusercontent.com/pmcenery/MetaTrader5-Docker-Image/54893b7a7de005a9c1916c78c22dfd9efd1f64d3
+          curl -fL --retry 3 "$$source_url/Metatrader/start.sh" -o /Metatrader/start.sh
+          curl -fL --retry 3 "$$source_url/root/defaults/autostart" -o /defaults/autostart
+          curl -fL --retry 3 "$$source_url/root/defaults/menu.xml" -o /defaults/menu.xml
+          chmod 755 /Metatrader/start.sh
+          bash -n /Metatrader/start.sh
+          command -v wine
+          wine --version
+          python3 --version
+          apt-get clean
+          rm -rf "$$work"
+          touch "$$marker"
+          echo '[bootstrap] Runtime ready. Starting the desktop and MT5 setup.'
+        fi
+        exec /init
+
