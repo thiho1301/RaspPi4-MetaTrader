@@ -1,0 +1,21 @@
+# Local credentials and environment overrides
+/.env
+/.env.*
+!/.env.example
+
+# Persistent desktops, Wine prefixes and trading-account data
+/MT5-*/
+/config/
+/data/
+**/.wine/
+
+# Runtime output, backups and private screenshots
+*.log
+/backups/
+*.tar
+*.tar.gz
+*.zip
+/screenshots/private/
+.DS_Store
+Thumbs.db
+
