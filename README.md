@@ -1,4 +1,3 @@
-# RaspPi4-MetaTrader
 # MetaTrader 5 on ARM64 with Docker
 
 Run MetaTrader 5 on an ARM64 Linux host and access its desktop through a web
